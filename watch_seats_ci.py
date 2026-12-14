@@ -26,10 +26,9 @@ TERM = "202702"  # Spring 2027
 TERM_LABEL = "Spring 2027"
 
 COURSES = [
-    {"crn": "29737", "name": "CS 8803 O15 - Intro to Computer Law"},
-    # watch="waitlist": open seats are reserved for the waitlist until open
-    # enrollment, so only a free WAITLIST spot is actionable. Remove the
-    # key (or set "seats") once waitlists go away.
+    # watch="waitlist": only a free WAITLIST spot is actionable. Remove the
+    # key (or set "seats") to be alerted on open seats instead.
+    # Dropped Dec 14: CS 8803 O15 (CRN 29737).
     {"crn": "28330", "name": "MGT 6311 - Digital Marketing (CS students)",
      "watch": "waitlist"},
     {"crn": "24097", "name": "CS 6300 - Software Dev Process (O01)",
