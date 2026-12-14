@@ -1,24 +1,43 @@
 name: diagnose
-# One-off: check whether legacy OSCAR pages still serve seat data to runners.
+# One-off: look up CRNs / seats / waitlist for a course via Banner's search.
 on:
   workflow_dispatch:
+    inputs:
+      subject:
+        description: Subject, e.g. CS
+        default: CS
+      number:
+        description: Course number, e.g. 6300
+        default: "6300"
 permissions:
   contents: read
 jobs:
-  probe:
+  lookup:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     defaults:
       run:
         shell: bash {0}
     steps:
-      - name: Legacy OSCAR detail pages
+      - name: Course lookup
+        env:
+          SUBJECT: ${{ inputs.subject }}
+          NUMBER: ${{ inputs.number }}
         run: |
-          for crn in 29737 28330; do
-            echo; echo "### legacy detail CRN $crn"
-            curl -sS -m 25 -A "Mozilla/5.0" -o /tmp/d.html -w "http=%{http_code} size=%{size_download} t=%{time_total}\n" "https://oscar.gatech.edu/bprod/bwckschd.p_disp_detail_sched?term_in=202702&crn_in=$crn" 2>&1
-            sed -e 's/<[^>]*>/ /g' /tmp/d.html | tr -s ' \t\r\n' ' ' | grep -oiE "(Status:|Registration Dates|Seats Capacity|Waitlist Seats|Class Attributes|Spring 2027|Fall 2026|Term:|[A-Z]{2,4} [0-9]{4}[^<]{0,80}).{0,160}" | head -8
-          done
-          echo; echo "### legacy path variant (/pls/bprod)"
-          curl -sS -m 25 -A "Mozilla/5.0" -o /dev/null -w "http=%{http_code}\n" "https://oscar.gatech.edu/pls/bprod/bwckschd.p_disp_detail_sched?term_in=202702&crn_in=29737" 2>&1
+          B=https://registration.banner.gatech.edu/StudentRegistrationSsb/ssb
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36"
+          SID="abcde$(date +%s%3N)"
+          J=/tmp/j
+          curl -sS -m 25 -A "$UA" -c $J -b $J -o /dev/null -w "termSelection http=%{http_code}\n" "$B/term/termSelection?mode=search"
+          curl -sS -m 25 -A "$UA" -c $J -b $J -o /dev/null -w "term/search http=%{http_code}\n" -X POST "$B/term/search?mode=search" \
+            --data-urlencode "term=202702" --data-urlencode "studyPath=" --data-urlencode "studyPathText=" \
+            --data-urlencode "startDatepicker=" --data-urlencode "endDatepicker=" --data-urlencode "uniqueSessionId=$SID"
+          curl -sS -m 30 -A "$UA" -c $J -b $J -G "$B/searchResults/searchResults" -o /tmp/res.json -w "searchResults http=%{http_code}\n" \
+            --data-urlencode "txt_subject=$SUBJECT" --data-urlencode "txt_courseNumber=$NUMBER" --data-urlencode "txt_term=202702" \
+            --data-urlencode "startDatepicker=" --data-urlencode "endDatepicker=" --data-urlencode "uniqueSessionId=$SID" \
+            --data-urlencode "pageOffset=0" --data-urlencode "pageMaxSize=50" \
+            --data-urlencode "sortColumn=subjectDescription" --data-urlencode "sortDirection=asc"
+          echo "--- totalCount: $(jq -r '.totalCount' /tmp/res.json 2>&1)"
+          jq -r '.data[]? | "CRN \(.courseReferenceNumber)  \(.subject) \(.courseNumber) sec \(.sequenceNumber)  \(.courseTitle)  | seats \(.seatsAvailable)/\(.maximumEnrollment)  waitlist \(.waitAvailable)/\(.waitCapacity)  | \(.instructionalMethodDescription // "")"' /tmp/res.json 2>&1 | head -40
+          echo "--- raw head (if no rows above):"; head -c 400 /tmp/res.json; echo
           exit 0
