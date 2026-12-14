@@ -32,6 +32,8 @@ COURSES = [
     # key (or set "seats") once waitlists go away.
     {"crn": "28330", "name": "MGT 6311 - Digital Marketing (CS students)",
      "watch": "waitlist"},
+    {"crn": "24097", "name": "CS 6300 - Software Dev Process (O01)",
+     "watch": "waitlist"},
 ]
 
 EASTERN = ZoneInfo("America/New_York")
