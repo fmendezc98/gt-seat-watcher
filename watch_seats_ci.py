@@ -28,10 +28,8 @@ TERM_LABEL = "Spring 2027"
 COURSES = [
     # watch="waitlist": only a free WAITLIST spot is actionable. Remove the
     # key (or set "seats") to be alerted on open seats instead.
-    # Dropped Dec 14: CS 8803 O15 (CRN 29737).
+    # Dropped Dec 14: CS 8803 O15 (CRN 29737). Dropped Dec 14 (late): CS 6300 O01 (CRN 24097), user is on the waitlist.
     {"crn": "28330", "name": "MGT 6311 - Digital Marketing (CS students)",
-     "watch": "waitlist"},
-    {"crn": "24097", "name": "CS 6300 - Software Dev Process (O01)",
      "watch": "waitlist"},
 ]
 
